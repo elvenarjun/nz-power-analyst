@@ -59,8 +59,12 @@ public class IngestService {
 
 	}
 
+	/** Loads the configured window ({@code emi.from} / {@code emi.to}). */
 	public Summary ingest(Dataset dataset) {
-		DateWindow window = properties.window();
+		return ingest(dataset, properties.window());
+	}
+
+	public Summary ingest(Dataset dataset, DateWindow window) {
 		Summary summary = new Summary(0, 0, 0, 0, 0);
 		for (YearMonth month : window.months()) {
 			DateWindow fileWindow = window.within(month);

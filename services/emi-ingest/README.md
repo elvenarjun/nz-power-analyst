@@ -8,7 +8,8 @@ Download EMI's monthly **final energy prices** and **metered generation** CSVs f
 
 ## What I'm learning
 
-- Spring Batch 6 on Spring Boot 4: jobs, steps, the JDBC job repository
+- Spring Batch 6 on Spring Boot 4: jobs, steps, the JDBC job repository, launching jobs from a REST API
+- Documenting an API with OpenAPI (springdoc) and Swagger UI
 - Bulk loading with Postgres `COPY`, then idempotent upserts (`INSERT … ON CONFLICT`)
 - Range partitioning by month, and Flyway-managed schemas
 - Time in energy markets: trading periods and daylight saving
@@ -16,7 +17,7 @@ Download EMI's monthly **final energy prices** and **metered generation** CSVs f
 
 ## Stack
 
-Java 25 · Spring Boot 4.2 · Spring Batch 6.1 · Flyway · PostgreSQL 17 (docker-compose) · Apache Commons CSV · JUnit 5 + Testcontainers
+Java 25 · Spring Boot 4.2 · Spring Batch 6.1 · Spring MVC + springdoc OpenAPI · Flyway · PostgreSQL 17 (docker-compose) · Apache Commons CSV · JUnit 5 + Testcontainers
 
 ## Run it
 
@@ -30,17 +31,46 @@ The app always runs with the **repo root** as its working directory, because tha
 copy .env.example .env         # then set POSTGRES_PASSWORD (and EMI_FROM / EMI_TO if you like)
 ```
 
-**IntelliJ:** open the repo root folder, let it import the Maven project in `services/emi-ingest`, then run **EmiIngestApplication** from the run configurations drop-down (it comes from `.run/` in the repo). It starts Postgres, migrates, runs the job and exits.
+It runs in one of two modes:
+
+| Mode | IntelliJ run configuration | What it does |
+|---|---|---|
+| **API** (default) | **EmiIngestApplication** | Starts Postgres, migrates, and serves a REST API with Swagger UI at **http://localhost:8080/swagger-ui.html**. Keeps running. Loads start from the API. |
+| **Batch** | **EmiIngestApplication (batch)** | Loads `EMI_FROM`..`EMI_TO` once and exits (code 0 = completed). This is how a scheduler runs it. |
+
+**IntelliJ:** open the repo root folder, let it import the Maven project in `services/emi-ingest`, then pick a run configuration from the drop-down (they come from `.run/` in the repo).
 
 **Command line** (PowerShell; on macOS/Linux use `./mvnw`):
 
 ```powershell
 cd services\emi-ingest
-.\mvnw.cmd spring-boot:run      # starts Postgres, migrates, runs the job, exits
-.\mvnw.cmd test                 # unit + Testcontainers tests (needs Docker running)
+.\mvnw.cmd spring-boot:run                                         # API mode
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=batch"      # batch mode: load once, exit
+.\mvnw.cmd test                                                    # unit + Testcontainers tests (needs Docker running)
 ```
 
-The window defaults to **24–30 Sep 2026**, a week that includes the day daylight saving started. Change it with `EMI_FROM` and `EMI_TO` (inclusive NZ trading dates) in `.env` or the environment. Postgres stays running after the job, on `localhost:5432`:
+## API
+
+Open **http://localhost:8080/swagger-ui.html** to try every endpoint. The OpenAPI document is at `/v3/api-docs`.
+
+| Method | Path | What it does |
+|---|---|---|
+| `POST` | `/api/ingest?from=&to=` | Start a load in the background (defaults to `EMI_FROM`..`EMI_TO`). 202 when started, 409 if one is already running. |
+| `GET` | `/api/ingest/status` | Whether a load is running, and the default window |
+| `GET` | `/api/ingest/runs?limit=` | Recent file loads from `ops.ingest_run`: status, rows, errors |
+| `GET` | `/api/nodes` | Grid nodes with prices loaded, and the dates covered |
+| `GET` | `/api/prices?node=&from=&to=` | Half-hourly final prices at one node (max 31 days) |
+| `GET` | `/api/prices/daily?node=&from=&to=` | Daily average, min and max price at one node (max 366 days) |
+| `GET` | `/api/generation/daily-mix?from=&to=` | Generation per day by fuel, in MWh (max 366 days) |
+| `GET` | `/api/generation/plants?from=&to=&limit=` | Biggest generators over the window, in MWh |
+
+Try: load the default week with `POST /api/ingest`, watch `GET /api/ingest/runs` until both files show `SUCCESS`, then `GET /api/prices/daily?node=HAY2201&from=2026-09-24&to=2026-09-30` (Haywards, Wellington).
+
+The API is for local use: it has no authentication, so don't expose port 8080 beyond your machine.
+
+## Data
+
+The window defaults to **24–30 Sep 2026**, a week that includes the day daylight saving started. Change it with `EMI_FROM` and `EMI_TO` (inclusive NZ trading dates) in `.env` or the environment, or pass `from` / `to` to the API. Postgres stays running after the app stops, on `localhost:5432`:
 
 ```bash
 # from the repo root
@@ -117,4 +147,4 @@ Data: www.emi.ea.govt.nz provided by the Electricity Authority (New Zealand), li
 - Widen the window to 36 months and measure load time and table size
 - `ref.node` and `ref.plant` reference tables (island, region, normalised fuel)
 - `analytics` views for the MCP server (`daily_node_price`, `daily_fuel_mix`, `price_spikes`)
-- Daily scheduling (`@Scheduled` + ShedLock locally, EventBridge + Fargate on AWS)
+- Daily scheduling (`@Scheduled` + ShedLock locally, EventBridge + Fargate on AWS running the batch mode)

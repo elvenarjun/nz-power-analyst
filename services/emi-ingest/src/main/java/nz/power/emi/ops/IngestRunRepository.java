@@ -2,6 +2,9 @@ package nz.power.emi.ops;
 
 import java.sql.Timestamp;
 import java.time.LocalDate;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -72,6 +75,29 @@ public class IngestRunRepository {
 		jdbc.sql("update ops.ingest_run set status = 'FAILED', error = ?, finished_at = now() where id = ?")
 			.params(String.valueOf(error), id)
 			.update();
+	}
+
+	/** The most recent runs, newest first. */
+	public List<IngestRunView> recent(int limit) {
+		return jdbc.sql("""
+				select id, dataset, file_name, status, window_from, window_to, rows_read, rows_changed, etag,
+				       started_at, finished_at, error
+				from ops.ingest_run
+				order by id desc
+				limit ?
+				""")
+			.param(limit)
+			.query((rs, _) -> new IngestRunView(rs.getLong("id"), rs.getString("dataset"), rs.getString("file_name"),
+					rs.getString("status"), rs.getObject("window_from", LocalDate.class),
+					rs.getObject("window_to", LocalDate.class), rs.getObject("rows_read", Long.class),
+					rs.getObject("rows_changed", Long.class), rs.getString("etag"),
+					toInstant(rs.getObject("started_at", OffsetDateTime.class)),
+					toInstant(rs.getObject("finished_at", OffsetDateTime.class)), rs.getString("error")))
+			.list();
+	}
+
+	private static Instant toInstant(OffsetDateTime time) {
+		return time == null ? null : time.toInstant();
 	}
 
 }

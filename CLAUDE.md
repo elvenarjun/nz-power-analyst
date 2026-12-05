@@ -25,7 +25,8 @@ Configuration comes from environment variables, loaded locally from the gitignor
 ```bash
 cd services/emi-ingest
 ./mvnw verify            # unit + Testcontainers tests (needs Docker)
-./mvnw spring-boot:run   # starts Postgres from ../../compose.yaml, migrates, runs the job
+./mvnw spring-boot:run   # starts Postgres from ../../compose.yaml, migrates, serves the API on :8080
+./mvnw spring-boot:run -Dspring-boot.run.profiles=batch   # load the configured window once and exit
 ```
 
 CI (`.github/workflows/emi-ingest.yml`) runs `./mvnw -B verify` for changes under `services/emi-ingest/`.
