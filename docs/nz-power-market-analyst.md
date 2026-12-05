@@ -136,7 +136,7 @@ A chat page with streamed answers, rendered charts, a "show SQL" toggle and a ci
 
 ### 7. infra (AWS CDK in TypeScript)
 
-One CDK app with stacks for network, data (Aurora Serverless v2, S3), ingest (Fargate and EventBridge), MCP (Fargate or Lambda behind Gateway), agent (AgentCore), web (Amplify) and budgets. Deploy from GitHub Actions using OIDC, so no AWS keys are stored in GitHub. All code lives in the public repo `ai-engineering-lab` or a new `nz-power-analyst` monorepo.
+One CDK app with stacks for network, data (Aurora Serverless v2, S3), ingest (Fargate and EventBridge), MCP (Fargate or Lambda behind Gateway), agent (AgentCore), web (Amplify) and budgets. Deploy from GitHub Actions using OIDC, so no AWS keys are stored in GitHub. All code lives in the public `nz-power-analyst` monorepo.
 
 ## Security
 
@@ -212,7 +212,7 @@ Stages 3 to 6 overlap the exam study on purpose: each one practises an exam doma
 - **Done when:** `SELECT` of the average daily Haywards price for last month returns in under a second and matches a value you check by hand in the CSV.
 
 ```text
-Create a Spring Boot 4 (Java 25) app "emi-ingest" in a monorepo folder ingest/, with docker-compose Postgres 17 and Flyway. Load EMI monthly CSVs YYYYMM_FinalEnergyPrices.csv and YYYYMM_Generation_MD.csv from emi.ea.govt.nz for the last 36 months into partitioned tables market.final_price and market.generation (unpivot TP1-TP50 to rows, store period_start_utc, handle 46/50-period daylight saving days). Make loads idempotent with an ops.ingest_run table. Add Testcontainers tests with a small sample file. Show me the plan first and explain each step as you go.
+Create a Spring Boot 4 (Java 25) app "emi-ingest" in the monorepo folder services/emi-ingest/, with docker-compose Postgres 17 and Flyway. Load EMI monthly CSVs YYYYMM_FinalEnergyPrices.csv and YYYYMM_Generation_MD.csv from emi.ea.govt.nz for the last 36 months into partitioned tables market.final_price and market.generation (unpivot TP1-TP50 to rows, store period_start_utc, handle 46/50-period daylight saving days). Make loads idempotent with an ops.ingest_run table. Add Testcontainers tests with a small sample file. Show me the plan first and explain each step as you go.
 ```
 
 ### Stage 2. First MCP server (21 Dec to 3 Jan)
@@ -222,7 +222,7 @@ Create a Spring Boot 4 (Java 25) app "emi-ingest" in a monorepo folder ingest/, 
 - **Done when:** Claude Desktop answers example question 1 by calling your `get_prices` tool, and `run_sql` refuses an `UPDATE`.
 
 ```text
-Add a Spring AI 2.0 MCP server module mcp/ to the monorepo. Expose @McpTool methods get_prices, get_generation_mix, find_price_spikes, describe_schema and run_sql over views in an analytics schema. run_sql must use a read-only DB role, accept a single SELECT only (validate with JSqlParser), and enforce a 10 s timeout and 1,000-row cap. Support STDIO for Claude Desktop and Streamable HTTP. Write tests for the SQL guard. Explain how MCP works as you build it.
+Add a Spring AI 2.0 MCP server services/power-mcp/ to the monorepo. Expose @McpTool methods get_prices, get_generation_mix, find_price_spikes, describe_schema and run_sql over views in an analytics schema. run_sql must use a read-only DB role, accept a single SELECT only (validate with JSqlParser), and enforce a 10 s timeout and 1,000-row cap. Support STDIO for Claude Desktop and Streamable HTTP. Write tests for the SQL guard. Explain how MCP works as you build it.
 ```
 
 ### Stage 3. First agent (4 to 24 Jan)
@@ -233,7 +233,7 @@ Add a Spring AI 2.0 MCP server module mcp/ to the monorepo. Expose @McpTool meth
 - **Exam domains:** Foundation Model Integration; Implementation and Integration.
 
 ```text
-Create a Python 3.13 project agent/ using uv and Strands Agents. Connect to my MCP server over Streamable HTTP at localhost:8081, use Claude on Amazon Bedrock (ap-southeast-2, cross-region inference profile if needed), and write a system prompt for an NZ electricity market analyst that always cites the SQL and EMI files used. Return a pydantic model with answer, citations and charts (Vega-Lite). Add a CLI to ask questions. Explain the agent loop step by step.
+Create a Python 3.13 project services/agent/ using uv and Strands Agents. Connect to my MCP server over Streamable HTTP at localhost:8081, use Claude on Amazon Bedrock (ap-southeast-2, cross-region inference profile if needed), and write a system prompt for an NZ electricity market analyst that always cites the SQL and EMI files used. Return a pydantic model with answer, citations and charts (Vega-Lite). Add a CLI to ask questions. Explain the agent loop step by step.
 ```
 
 ### Stage 4. RAG over the market rules (25 Jan to 14 Feb)

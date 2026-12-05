@@ -1,6 +1,6 @@
-# 05 · emi-ingest
+# emi-ingest
 
-Loads New Zealand wholesale electricity data from the Electricity Authority's EMI website into Postgres. It is the data foundation for the [NZ Power Market Analyst](../docs/nz-power-market-analyst.md) project: everything later (MCP server, agent, evals) queries the tables this fills.
+Loads New Zealand wholesale electricity data from the Electricity Authority's EMI website into Postgres. It is the data foundation for the [NZ Power Market Analyst](../../docs/nz-power-market-analyst.md) project: everything later (MCP server, agent, evals) queries the tables this fills.
 
 ## Goal
 
@@ -20,17 +20,30 @@ Java 25 · Spring Boot 4.2 · Spring Batch 6.1 · Flyway · PostgreSQL 17 (docke
 
 ## Run it
 
-Needs Java 25 and Docker. Maven comes with the wrapper.
+Needs Java 25 and Docker Desktop. Maven comes with the wrapper.
 
-```bash
-cp ../.env.example ../.env     # once; set POSTGRES_PASSWORD (and EMI_FROM / EMI_TO if you like)
-./mvnw spring-boot:run         # starts Postgres, migrates, runs the job, exits
-./mvnw test                    # unit + Testcontainers tests
+The app always runs with the **repo root** as its working directory, because that is where `compose.yaml`, `.env` and `data/` live. The IntelliJ run configuration and the Maven plugin both set this for you.
+
+**One-time setup** (from the repo root):
+
+```powershell
+copy .env.example .env         # then set POSTGRES_PASSWORD (and EMI_FROM / EMI_TO if you like)
+```
+
+**IntelliJ:** open the repo root folder, let it import the Maven project in `services/emi-ingest`, then run **EmiIngestApplication** from the run configurations drop-down (it comes from `.run/` in the repo). It starts Postgres, migrates, runs the job and exits.
+
+**Command line** (PowerShell; on macOS/Linux use `./mvnw`):
+
+```powershell
+cd services\emi-ingest
+.\mvnw.cmd spring-boot:run      # starts Postgres, migrates, runs the job, exits
+.\mvnw.cmd test                 # unit + Testcontainers tests (needs Docker running)
 ```
 
 The window defaults to **24–30 Sep 2026**, a week that includes the day daylight saving started. Change it with `EMI_FROM` and `EMI_TO` (inclusive NZ trading dates) in `.env` or the environment. Postgres stays running after the job, on `localhost:5432`:
 
 ```bash
+# from the repo root
 docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 ```
 
@@ -57,7 +70,7 @@ for each month in the window:
   same ETag as the last SUCCESS in ops.ingest_run, and that run covered these dates? ──► skip
         │
         ▼
-  download (to data/raw, via a .part file, size checked)
+  download (to <repo root>/data/raw, via a .part file, size checked)
         │
         ▼
   one transaction: create month partition → temp table → COPY → upsert → commit

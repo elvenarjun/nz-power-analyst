@@ -24,10 +24,15 @@ build/
 .env.*
 !.env.example
 
+# Downloaded data (e.g. EMI CSVs under data/raw)
+data/
+
 # IDE / OS
+# .run/ (shared IntelliJ run configurations) is committed on purpose.
 .idea/
 *.iml
 .vscode/
 *.swp
 .DS_Store
 Thumbs.db
+HELP.md

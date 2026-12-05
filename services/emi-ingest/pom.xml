@@ -90,6 +90,10 @@
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
+				<configuration>
+					<!-- Run from the repo root, where compose.yaml, .env and data/ live -->
+					<workingDirectory>${project.basedir}/../..</workingDirectory>
+				</configuration>
 			</plugin>
 		</plugins>
 	</build>

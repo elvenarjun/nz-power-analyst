@@ -1,0 +1,25 @@
+name: emi-ingest
+
+on:
+  push:
+    branches: [main]
+    paths: ['services/emi-ingest/**', '.github/workflows/emi-ingest.yml']
+  pull_request:
+    branches: [main]
+    paths: ['services/emi-ingest/**', '.github/workflows/emi-ingest.yml']
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/emi-ingest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      # Unit tests plus Testcontainers tests (Docker is available on GitHub's Ubuntu runners)
+      - run: ./mvnw -B verify

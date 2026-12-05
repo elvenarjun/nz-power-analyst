@@ -1,12 +1,12 @@
-# Local Postgres for emi-ingest.
-# Credentials come from the repo-root .env (see .env.example).
-# Spring Boot's Docker Compose support starts this automatically on `./mvnw spring-boot:run`,
-# or start it yourself with `docker compose up -d`.
+# Local infrastructure shared by every service in this repo (Postgres today; later Jaeger etc.).
+# Credentials come from .env next to this file (copy .env.example).
+# emi-ingest starts it automatically through Spring Boot's Docker Compose support,
+# or start it yourself from the repo root with `docker compose up -d`.
 services:
   postgres:
     image: 'postgres:17'
     env_file:
-      - path: ../.env
+      - path: .env
         required: true
     ports:
       - '5432:5432'
