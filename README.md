@@ -24,7 +24,7 @@ Coming next, following the roadmap: `services/power-mcp` (Spring AI MCP server),
 
 | Service | What it does | Stack | Status |
 |---|---|---|---|
-| [emi-ingest](services/emi-ingest/) | Loads EMI final prices and generation into partitioned Postgres tables, idempotently | Java 25, Spring Boot 4.2, Spring Batch, Flyway, Postgres | 🔨 In progress |
+| [emi-ingest](services/emi-ingest/) | Loads EMI final prices and generation into partitioned Postgres tables, idempotently; REST API + Swagger UI to start loads and view the data | Java 25, Spring Boot 4.2, Spring Batch, springdoc, Flyway, Postgres | 🔨 In progress |
 
 ## Quick start (Windows)
 
@@ -32,7 +32,7 @@ Needs Java 25, Docker Desktop and IntelliJ IDEA.
 
 1. Clone the repo and copy `.env.example` to `.env` in the repo root. Set `POSTGRES_PASSWORD`.
 2. Open the **repo root** folder in IntelliJ. It imports `services/emi-ingest` as a Maven module.
-3. Pick **EmiIngestApplication** in the run configurations drop-down and run it. Postgres starts from `compose.yaml`, Flyway migrates, the job loads the configured window and the app exits.
+3. Pick **EmiIngestApplication** in the run configurations drop-down and run it. Postgres starts from `compose.yaml`, Flyway migrates, and the API comes up with Swagger UI at http://localhost:8080/swagger-ui.html. Start a load with `POST /api/ingest`. **EmiIngestApplication (batch)** instead loads the configured window once and exits.
 
 From a terminal instead: `cd services\emi-ingest` then `.\mvnw.cmd spring-boot:run`.
 
