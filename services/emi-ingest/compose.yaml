@@ -1,0 +1,22 @@
+# Local Postgres for emi-ingest.
+# Credentials come from the repo-root .env (see .env.example).
+# Spring Boot's Docker Compose support starts this automatically on `./mvnw spring-boot:run`,
+# or start it yourself with `docker compose up -d`.
+services:
+  postgres:
+    image: 'postgres:17'
+    env_file:
+      - path: ../.env
+        required: true
+    ports:
+      - '5432:5432'
+    volumes:
+      - emi-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  emi-pgdata:
